@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Taza Dash</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffc93c">
+<meta name="background-color" content="#12172b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taza Dash">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --sky-top:#5ec8f2;
+    --sky-bot:#bdeeff;
+    --ink:#1a1a2e;
+    --panel:#fff8e7;
+    --gold:#ffc93c;
+    --gold-deep:#e08e0b;
+    --brick:#c9622b;
+    --grass:#3fae4a;
+    --grass-dk:#2c7f36;
+    --accent:#ff5e5e;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    overflow:hidden;
+    font-family:'Trebuchet MS', 'Segoe UI', sans-serif;
+    background:var(--ink);
+    touch-action:none;
+    user-select:none;
+    position:fixed;
+    top:0; left:0; right:0; bottom:0;
+  }
+  #gameContainer{
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(#0d0d18, #000);
+    overflow:hidden;
+  }
+  canvas{
+    display:block;
+    background:linear-gradient(var(--sky-top), var(--sky-bot));
+    image-rendering: pixelated;
+    max-width:100%; max-height:100%;
+    touch-action:none;
+  }
+
+  /* ===== Overlays ===== */
+  .overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at center, #2b3a67 0%, #12172b 100%);
+    color:var(--panel);
+    text-align:center;
+    padding:20px;
+    z-index:20;
+  }
+  .hidden{display:none !important;}
+
+  .logo{
+    font-size:clamp(2.2rem, 9vw, 4rem);
+    font-weight:900;
+    letter-spacing:2px;
+    color:var(--gold);
+    text-shadow: 3px 3px 0 var(--gold-deep), 6px 6px 0 rgba(0,0,0,.4);
+    margin:0 0 4px 0;
+    transform: rotate(-2deg);
+  }
+  .subtitle{
+    color:#cfe8ff; font-size:.95rem; margin-bottom:28px; opacity:.85;
+    letter-spacing:1px;
+  }
+
+  .btn{
+    font-family:inherit;
+    font-weight:700;
+    font-size:1.05rem;
+    padding:14px 34px;
+    margin:8px;
+    border:none;
+    border-radius:14px;
+    background:linear-gradient(180deg, var(--gold), var(--gold-deep));
+    color:#3a2400;
+    box-shadow: 0 5px 0 #a15f00, 0 8px 14px rgba(0,0,0,.35);
+    cursor:pointer;
+    transition: transform .08s ease;
+  }
+  .btn:active{ transform: translateY(4px); box-shadow: 0 1px 0 #a15f00; }
+  .btn.secondary{
+    background:linear-gradient(180deg, #6fc2ff, #2a8fd8);
+    box-shadow: 0 5px 0 #1c6ea3, 0 8px 14px rgba(0,0,0,.35);
+    color:#022338;
+  }
+  .btn.secondary:active{ box-shadow: 0 1px 0 #1c6ea3; }
+  .btn:disabled{ opacity:.4; filter:grayscale(60%); cursor:default; }
+
+  .menuBtns{ display:flex; flex-direction:column; gap:2px; }
+
+  /* World select */
+  .worldGrid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:10px;
+    max-width:520px;
+    margin-bottom: 18px;
+  }
+  .worldCard{
+    background:linear-gradient(180deg, #ffe9a8, #ffcf5e);
+    border-radius:12px;
+    padding:10px 6px;
+    color:#4a2e00;
+    font-weight:800;
+    font-size:.8rem;
+    box-shadow:0 4px 0 #b8790a;
+    cursor:pointer;
+    min-width:64px;
+  }
+  .worldCard:active{ transform:translateY(3px); box-shadow:0 1px 0 #b8790a; }
+  .worldCard .wnum{ font-size:1.1rem; display:block; }
+  .worldCard.locked{ background:#555; color:#999; box-shadow:0 4px 0 #222; cursor:default; }
+
+  #levelGrid{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap:8px;
+    max-width:420px;
+    max-height:44vh;
+    overflow-y:auto;
+    padding:10px;
+    background:rgba(0,0,0,.25);
+    border-radius:14px;
+  }
+  .levelCard{
+    background:linear-gradient(180deg,#8be08b,#3fae4a);
+    border-radius:10px;
+    padding:10px 4px;
+    font-weight:800;
+    color:#123312;
+    box-shadow:0 3px 0 #245c29;
+    font-size:.82rem;
+    cursor:pointer;
+  }
+  .levelCard:active{ transform:translateY(2px); box-shadow:0 1px 0 #245c29;}
+  .levelCard.locked{ background:#4a4a55; color:#8a8a95; box-shadow:0 3px 0 #26262e; cursor:default; }
+  .levelCard.done{ outline:2px solid var(--gold); }
+  .star{ font-size:.7rem; display:block; color:var(--gold); }
+
+  /* HUD */
+  #hud{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:10px 14px;
+    pointer-events:none;
+    z-index:10;
+    font-weight:800;
+    color:#fff;
+    text-shadow:2px 2px 0 rgba(0,0,0,.5);
+    font-size:clamp(.75rem, 3vw, 1rem);
+  }
+  #hud .hudLeft, #hud .hudRight{ display:flex; gap:14px; align-items:center; }
+  #hud .pill{
+    background:rgba(0,0,0,.35);
+    border-radius:10px;
+    padding:4px 10px;
+    display:flex; align-items:center; gap:5px;
+  }
+  #pauseBtn{
+    pointer-events:auto;
+    background:rgba(0,0,0,.35);
+    border:none;
+    color:#fff;
+    border-radius:10px;
+    width:34px; height:34px;
+    font-size:1rem;
+    cursor:pointer;
+  }
+
+  /* Touch controls */
+  #controls{
+    position:absolute; bottom:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-end;
+    padding:18px;
+    z-index:10;
+    pointer-events:none;
+  }
+  .padBtn{
+    pointer-events:auto;
+    width:64px; height:64px;
+    border-radius:50%;
+    background:rgba(255,255,255,.18);
+    border:2px solid rgba(255,255,255,.4);
+    color:#fff;
+    font-size:1.6rem;
+    display:flex; align-items:center; justify-content:center;
+    backdrop-filter: blur(2px);
+  }
+  .padBtn:active{ background:rgba(255,255,255,.4); }
+  #dpad{ display:flex; gap:14px; }
+  #actions{ display:flex; gap:14px; align-items:flex-end; }
+  #jumpBtn{ width:78px; height:78px; font-size:2rem; background:rgba(255,201,60,.35); border-color:rgba(255,201,60,.7);}
+  #runBtn{ width:64px; height:64px; background:rgba(255,94,94,.3); border-color:rgba(255,94,94,.6); font-size:1rem; font-weight:800; }
+
+  /* End-of-level / game over panels */
+  .resultCard{
+    background:var(--panel);
+    color:#3a2400;
+    border-radius:18px;
+    padding:26px 30px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+    max-width:90vw;
+  }
+  .resultCard h2{ margin:0 0 6px 0; font-size:1.6rem; }
+  .resultStats{ font-size:.95rem; margin:14px 0; line-height:1.7; text-align:left; }
+
+  #loadingWrap{ font-size:.9rem; opacity:.8; margin-top:10px;}
+
+  /* Rotate-device prompt: must sit above every other overlay */
+  #rotatePrompt{
+    z-index:999;
+    background:radial-gradient(ellipse at center, #2b3a67 0%, #0a0d1a 100%);
+  }
+  .rotateIcon{
+    font-size:3.5rem;
+    margin-bottom:10px;
+    animation: rotateHint 1.6s ease-in-out infinite;
+    display:inline-block;
+  }
+  @keyframes rotateHint{
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+
+  @media (max-height:480px){
+    .logo{ font-size:1.8rem; margin-bottom:0;}
+    .subtitle{ margin-bottom:12px; }
+    .btn{ padding:10px 22px; margin:5px; font-size:.9rem; }
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hudLeft">
+      <div class="pill">🌍 <span id="hudWorldLevel">1-1</span></div>
+      <div class="pill">🪙 <span id="hudCoins">0</span></div>
+    </div>
+    <div class="hudLeft">
+      <div class="pill">❤️ <span id="hudLives">3</span></div>
+      <button id="pauseBtn">⏸</button>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="controls" class="hidden">
+    <div id="dpad">
+      <button class="padBtn" id="leftBtn">◀</button>
+      <button class="padBtn" id="rightBtn">▶</button>
+    </div>
+    <div id="actions">
+      <button class="padBtn" id="runBtn">RUN</button>
+      <button class="padBtn" id="jumpBtn">⤴</button>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div class="overlay" id="mainMenu">
+    <div class="logo">TAZA DASH</div>
+    <div class="subtitle">1000 LEVELS · A MINIATURE ADVENTURE</div>
+    <div class="menuBtns">
+      <button class="btn" id="playBtn">▶ PLAY</button>
+      <button class="btn secondary" id="continueBtn">↻ CONTINUE</button>
+      <button class="btn secondary" id="howBtn">? HOW TO PLAY</button>
+    </div>
+    <div id="loadingWrap">v1.0 · Best run saved on this device</div>
+  </div>
+
+  <!-- How to play -->
+  <div class="overlay hidden" id="howMenu">
+    <div class="resultCard" style="text-align:left;">
+      <h2>How to Play</h2>
+      <div class="resultStats">
+        ◀ ▶ — Move left / right<br>
+        RUN — Hold to sprint (jump farther!)<br>
+        ⤴ — Jump (hold longer = higher)<br>
+        Stomp enemies from above to defeat them<br>
+        Grab 🪙 coins, hit ❓ blocks for surprises<br>
+        Reach the flag pole 🚩 to finish a level<br>
+        Avoid spikes, lava, and pits!<br>
+        Keyboard: Arrow keys / WASD, Space to jump, Shift to run
+      </div>
+      <button class="btn" id="closeHowBtn">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- World Select -->
+  <div class="overlay hidden" id="worldSelect">
+    <div class="logo" style="font-size:1.8rem;">SELECT WORLD</div>
+    <div class="worldGrid" id="worldGrid"></div>
+    <button class="btn secondary" id="backToMenuBtn">← BACK</button>
+  </div>
+
+  <!-- Level Select -->
+  <div class="overlay hidden" id="levelSelect">
+    <div class="logo" style="font-size:1.6rem;" id="levelSelectTitle">WORLD 1</div>
+    <div id="levelGrid"></div>
+    <button class="btn secondary" id="backToWorldsBtn">← WORLDS</button>
+  </div>
+
+  <!-- Pause -->
+  <div class="overlay hidden" id="pauseMenu">
+    <div class="resultCard">
+      <h2>Paused</h2>
+      <div class="menuBtns" style="margin-top:14px;">
+        <button class="btn" id="resumeBtn">▶ RESUME</button>
+        <button class="btn secondary" id="restartBtn">↻ RESTART LEVEL</button>
+        <button class="btn secondary" id="quitBtn">✕ QUIT TO MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div class="overlay hidden" id="winMenu">
+    <div class="resultCard">
+      <h2 style="color:var(--gold-deep);">🚩 LEVEL CLEAR!</h2>
+      <div class="resultStats" id="winStats"></div>
+      <div class="menuBtns">
+        <button class="btn" id="nextLevelBtn">NEXT LEVEL ▶</button>
+        <button class="btn secondary" id="winMenuBtn">LEVEL SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div class="overlay hidden" id="loseMenu">
+    <div class="resultCard">
+      <h2 style="color:var(--accent);">GAME OVER</h2>
+      <div class="resultStats" id="loseStats"></div>
+      <div class="menuBtns">
+        <button class="btn" id="retryBtn">↻ TRY AGAIN</button>
+        <button class="btn secondary" id="loseMenuBtn">LEVEL SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate device prompt: shown whenever the physical screen is
+       portrait, since this is a landscape-only game. Sits above
+       everything (highest z-index) so it fully covers any other
+       overlay or the canvas until the person turns their phone. -->
+  <div class="overlay hidden" id="rotatePrompt">
+    <div class="rotateIcon">📱</div>
+    <div class="logo" style="font-size:1.6rem;">دَوّر الهاتف</div>
+    <div class="subtitle" style="margin-bottom:0;" dir="rtl">تازا داش خدامة غير بالعرض (landscape)</div>
+    <div class="subtitle" style="margin-bottom:0;">Rotate your phone sideways to play</div>
+  </div>
+
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => {
+        console.warn('Service worker registration failed:', err);
+      });
+    });
+  }
+</script>
+<script src="game.js"></script>
+</body>
+</html>
